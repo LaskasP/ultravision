@@ -1,0 +1,29 @@
+services:
+  api:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      ULTRAVISION_API_TOKEN: ${ULTRAVISION_API_TOKEN:?Set ULTRAVISION_API_TOKEN in .env}
+    ports:
+      - "127.0.0.1:${ULTRAVISION_PORT:-8000}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)",
+        ]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
