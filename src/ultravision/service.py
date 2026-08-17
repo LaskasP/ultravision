@@ -196,6 +196,8 @@ class StatusService:
                 read_greek_text,
                 download,
                 self._settings.ocr_timeout_seconds,
+                debug_directory=self._settings.ocr_debug_dir,
+                preprocessing_enabled=self._settings.ocr_preprocessing_enabled,
             )
 
         tasks = [

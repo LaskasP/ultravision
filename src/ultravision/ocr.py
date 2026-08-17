@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from io import BytesIO
+from pathlib import Path
 from statistics import fmean
+from uuid import uuid4
 
 import pytesseract
 from PIL import Image, ImageFilter, ImageOps, UnidentifiedImageError
@@ -32,13 +34,30 @@ def prepare_image_for_ocr(image: Image.Image) -> Image.Image:
     return prepared.filter(ImageFilter.SHARPEN)
 
 
-def read_greek_text(image_bytes: bytes, timeout_seconds: float) -> OcrResult:
+def read_greek_text(
+    image_bytes: bytes,
+    timeout_seconds: float,
+    *,
+    debug_directory: Path | None = None,
+    preprocessing_enabled: bool = True,
+) -> OcrResult:
     try:
         with Image.open(BytesIO(image_bytes)) as source:
             source.verify()
         with Image.open(BytesIO(image_bytes)) as source:
-            prepared = prepare_image_for_ocr(source)
+            prepared = (
+                prepare_image_for_ocr(source)
+                if preprocessing_enabled
+                else source.copy()
+            )
             page_segmentation_mode = 7 if prepared.height <= 60 else 6
+            if debug_directory is not None:
+                debug_directory.mkdir(parents=True, exist_ok=True)
+                image_id = uuid4().hex
+                source.convert("RGB").save(
+                    debug_directory / f"{image_id}-original.png"
+                )
+                prepared.save(debug_directory / f"{image_id}-prepared.png")
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
         raise OcrError("Invalid notice image") from error
 

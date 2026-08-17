@@ -163,3 +163,41 @@ python -m venv .venv
 
 Tesseract with the Greek `ell` language pack is required for live OCR. The
 Docker image installs both automatically.
+
+### Inspect images before OCR
+
+Set `ULTRAVISION_OCR_DEBUG_DIR` in `.env` to save exactly what arrives from the
+upstream source and what Tesseract receives:
+
+```dotenv
+ULTRAVISION_OCR_DEBUG_DIR=debug/ocr
+```
+
+Start the API normally. Pydantic Settings reads the value and passes the typed
+directory through the status service into the OCR call; the OCR module never
+reads environment variables directly.
+
+After a status request, open the capture directory:
+
+```powershell
+Invoke-Item .\debug\ocr
+```
+
+Each crossing notice produces a uniquely named pair:
+
+- `*-original.png` is the downloaded source image.
+- `*-prepared.png` is the grayscale, contrasted, resized, and sharpened image
+  passed to Tesseract.
+
+The feature is disabled when `ULTRAVISION_OCR_DEBUG_DIR` is unset. Captures are
+ignored by Git and may contain upstream notice text, so do not publish them.
+
+To compare Tesseract against the unmodified source image, disable preprocessing
+in `.env`:
+
+```dotenv
+ULTRAVISION_OCR_PREPROCESSING_ENABLED=false
+```
+
+Preprocessing is enabled by default. When disabled, `*-prepared.png` is the
+unchanged image passed to Tesseract, making side-by-side OCR comparisons possible.
