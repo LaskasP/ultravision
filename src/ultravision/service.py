@@ -35,20 +35,26 @@ def _render_crossing_summary(
 ) -> str:
     label = _crossing_label(crossing)
     if status.state is CrossingState.UNKNOWN:
-        return f"{label}: Άγνωστη κατάσταση"
+        headline = f"{label}: Άγνωστη κατάσταση"
+    else:
+        state = "Ανοιχτή" if status.state is CrossingState.OPEN else "Κλειστή"
+        if status.closure_window is not None:
+            window = status.closure_window
+            if status.state is CrossingState.CLOSED:
+                headline = f"{label}: {state} έως {window.ends_at:%H:%M}"
+            else:
+                headline = (
+                    f"{label}: {state} — επόμενο κλείσιμο "
+                    f"{window.starts_at:%H:%M}–{window.ends_at:%H:%M}"
+                )
+        elif no_schedule_information and status.state is CrossingState.OPEN:
+            headline = (
+                f"{label}: {state} — χωρίς ενημέρωση για επόμενο κλείσιμο"
+            )
+        else:
+            headline = f"{label}: {state}"
 
-    state = "Ανοιχτή" if status.state is CrossingState.OPEN else "Κλειστή"
-    if status.closure_window is not None:
-        window = status.closure_window
-        if status.state is CrossingState.CLOSED:
-            return f"{label}: {state} έως {window.ends_at:%H:%M}"
-        return (
-            f"{label}: {state} — επόμενο κλείσιμο "
-            f"{window.starts_at:%H:%M}–{window.ends_at:%H:%M}"
-        )
-    if no_schedule_information and status.state is CrossingState.OPEN:
-        return f"{label}: {state} — χωρίς ενημέρωση για επόμενο κλείσιμο"
-    return f"{label}: {state}"
+    return f"{headline}\n{status.text_el}"
 
 
 def _aggregate_crossing(
@@ -237,4 +243,3 @@ class StatusService:
             ),
             has_degradation,
         )
-

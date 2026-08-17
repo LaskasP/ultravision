@@ -1,0 +1,14 @@
+.gcloudignore
+.git/
+.agents/
+.codex/
+.env
+.venv/
+.pytest_cache/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+tests/
+tools/
+compose.yaml
+CONTEXT.md

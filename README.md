@@ -26,7 +26,7 @@ Example:
 {
   "result": "complete",
   "observed_at": "2026-07-26T21:10:00+03:00",
-  "summary_el": "Ποσειδωνία: Ανοιχτή\nΊσθμια: Κλειστή έως 21:30",
+  "summary_el": "Ποσειδωνία: Ανοιχτή\nΗ γέφυρα είναι ανοιχτή\nΊσθμια: Κλειστή έως 21:30\nΗ γέφυρα θα παραμείνει κλειστή έως 21:30",
   "crossings": {
     "poseidonia": {
       "state": "open",
@@ -103,6 +103,54 @@ For CarPlay, create a personal automation:
 Every CarPlay reconnection intentionally performs another request and shows
 another notification. There is no cooldown.
 
+## Deploy to Google Cloud Run
+
+Cloud Run can build the existing `Dockerfile`, expose it through managed HTTPS,
+and scale the service to zero when it is idle.
+
+Prerequisites:
+
+- A Google Cloud project with billing enabled.
+- The [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), authenticated
+  with `gcloud auth login`.
+- A real `ULTRAVISION_API_TOKEN` in `.env`, or in the current process environment.
+
+From the repository root, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\deploy-cloud-run.ps1 `
+  -ProjectId "your-google-cloud-project-id"
+```
+
+The script defaults to the Milan region (`europe-west8`). It enables the
+required APIs, grants the default build identity the narrowly scoped Cloud Run
+Builder role, creates a dedicated runtime service account, stores the API token
+in Secret Manager, builds the container, and deploys these conservative settings:
+
+- 1 vCPU and 1 GiB memory
+- concurrency of 1
+- zero minimum and one maximum instance
+- container port 8000
+
+The Cloud Run service permits public network access so Apple Shortcuts can reach
+it, while `/v1/status` remains protected by the application's bearer token. The
+script prints the resulting health and status URLs. Re-running it deploys the
+latest source and only creates a new secret version when the local token changes.
+
+Cloud Run's free tier is usage-limited rather than a guarantee of a zero bill.
+Review Google Cloud billing alerts before treating the deployment as unattended.
+
+Test the deployed service with a GET request:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\test-cloud-run.ps1
+```
+
+The script always checks the public `GET /openapi.json` endpoint. If
+`ULTRAVISION_API_TOKEN` is set in the current environment, it also checks the
+authenticated `GET /v1/status` endpoint. Override `-BaseUrl` when testing
+another Cloud Run deployment.
+
 ## Development
 
 Install the package and tests into a virtual environment:
@@ -115,4 +163,3 @@ python -m venv .venv
 
 Tesseract with the Greek `ell` language pack is required for live OCR. The
 Docker image installs both automatically.
-
